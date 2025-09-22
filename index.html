@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Little Surprise...</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;700&family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        /* --- Color & Font Scheme --- */
+        :root {
+            --bg-dark: #1a1a2e; /* Deep midnight blue */
+            --text-light: #f0f0f0;
+            --gold: #D4AF37;
+            --gold-hover: #E6C35C;
+        }
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            overflow-x: hidden;
+        }
+        h1, h2, h3 {
+            font-family: 'Cormorant Garamond', serif;
+            letter-spacing: 0.05em;
+        }
+        
+        /* --- Animated Background for Dark Pages --- */
+        #background-wrap {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: var(--gold);
+            opacity: 0;
+            animation: rise 10s infinite linear;
+        }
+        @keyframes rise {
+            0% { transform: translateY(100vh) scale(0); opacity: 0.5; }
+            90% { opacity: 0.5; }
+            100% { transform: translateY(0) scale(1); opacity: 0; }
+        }
+        
+        /* --- NEW: Animated Pattern Background --- */
+        #pattern-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 200%;
+            z-index: -2; /* Behind the particles */
+            background-image: radial-gradient(rgba(212, 175, 55, 0.15) 1px, transparent 1px); /* Made more visible */
+            background-size: 40px 40px;
+            animation: drift 120s linear infinite;
+            opacity: 0.7; /* Increased opacity */
+            display: none; /* Initially hidden, controlled by JS */
+        }
+        @keyframes drift {
+            from { transform: translate(0, 0); }
+            to { transform: translate(-50%, -50%); }
+        }
+
+        /* --- Page & Animation --- */
+        .page {
+            display: none;
+            min-height: 100vh;
+            animation: fadeIn 2s ease-in-out;
+            padding: 2rem;
+        }
+        .page.active {
+            display: flex;
+        }
+        
+        /* --- Page 1: Sunset Sky Styling --- */
+        #page1 {
+            background-image: url('https://images.pexels.com/photos/2310713/pexels-photo-2310713.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2');
+            background-size: cover;
+            background-position: center;
+        }
+        #page1 .content-wrapper {
+            color: var(--bg-dark);
+            border-color: rgba(26, 26, 46, 0.3);
+            background: rgba(255, 255, 255, 0.35);
+        }
+        #page1 .content-wrapper p { color: #2c2c4e; }
+        #page1 .btn {
+            color: var(--bg-dark);
+            border-color: var(--bg-dark);
+        }
+        #page1 .btn:hover {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+        }
+
+        /* --- New styles for Page 2 Background --- */
+        #page2 {
+            position: relative;
+            overflow: hidden;
+        }
+        #page2::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("https://i.postimg.cc/3Jpf2qhd/red-one.jpg");
+            background-size: cover;
+            background-position: center;
+            filter: brightness(0.6);
+            z-index: -1;
+        }
+
+
+        /* --- Butterfly Animation --- */
+        .butterfly {
+            position: absolute;
+            background-size: contain;
+            background-repeat: no-repeat;
+            opacity: 0;
+            filter: drop-shadow(0 5px 10px rgba(0,0,0,0.25));
+            will-change: transform, opacity;
+        }
+        @keyframes fly-right {
+             0% { transform: translateX(-15vw) translateY(var(--start-y)) rotate(20deg); opacity: 0; }
+            10% { opacity: 1; }
+            25% { transform: translateX(25vw) translateY(calc(var(--start-y) - 20vh)) rotate(-30deg); }
+            50% { transform: translateX(55vw) translateY(calc(var(--start-y) + 10vh)) rotate(25deg); }
+            75% { transform: translateX(75vw) translateY(calc(var(--start-y) - 15vh)) rotate(-10deg); }
+            90% { opacity: 1; }
+            100% { transform: translateX(115vw) translateY(var(--start-y)) rotate(20deg); opacity: 0; }
+        }
+        @keyframes fly-left {
+             0% { transform: translateX(115vw) translateY(var(--start-y)) rotate(20deg) scaleX(-1); opacity: 0; }
+            10% { opacity: 1; }
+            25% { transform: translateX(75vw) translateY(calc(var(--start-y) - 20vh)) rotate(-30deg) scaleX(-1); }
+            50% { transform: translateX(45vw) translateY(calc(var(--start-y) + 10vh)) rotate(25deg) scaleX(-1); }
+            75% { transform: translateX(25vw) translateY(calc(var(--start-y) - 15vh)) rotate(-10deg) scaleX(-1); }
+            90% { opacity: 1; }
+            100% { transform: translateX(-15vw) translateY(var(--start-y)) rotate(20deg) scaleX(-1); opacity: 0; }
+        }
+
+        /* --- Bird Animation --- */
+        .bird {
+            position: absolute;
+            background-size: contain;
+            background-repeat: no-repeat;
+            opacity: 0.7;
+            filter: drop-shadow(0 5px 8px rgba(0,0,0,0.3));
+            will-change: transform;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231a1a2e'%3E%3Cpath d='M21.4,12.3C21.4,12.3,21.4,12.3,21.4,12.3C21.4,12.3,21.4,12.3,21.4,12.3c-0.1-0.2-0.1-0.3-0.2-0.5c-0.5-0.9-1.2-1.6-2-2.2 c-0.8-0.6-1.8-0.9-2.8-0.9c-0.7,0-1.4,0.1-2,0.4c-0.4,0.2-0.8,0.4-1.1,0.7c-0.3,0.3-0.6,0.6-0.8,1c-0.5,0.7-0.7,1.6-0.7,2.5 c0,0.4,0,0.8,0.1,1.2c0.1,0.4,0.2,0.8,0.4,1.1c0.2,0.3,0.4,0.6,0.7,0.9c0.3,0.3,0.6,0.5,1,0.7c0.6,0.3,1.3,0.5,2,0.5 c0.8,0,1.6-0.2,2.3-0.6c0.5-0.3,1-0.7,1.3-1.2c0.2-0.3,0.3-0.6,0.4-1c-0.5,0.1-1,0.2-1.5,0.2c-1.1,0-2.1-0.3-3-1 c-0.9-0.6-1.5-1.5-1.5-2.6c0-1,0.5-1.8,1.2-2.4c0.8-0.6,1.8-0.9,2.8-0.9c1.1,0,2.1,0.4,2.8,1.1c0.2,0.2,0.4,0.5,0.6,0.8 c-0.3-0.1-0.6-0.1-0.9-0.1c-1.2,0-2.2,0.5-3,1.3C14.7,13.2,14.2,14.3,14.2,15.4c0,0.3,0,0.5,0.1,0.8c-2.2-0.2-4.1-1-5.7-2.4 c-0.4-0.4-0.8-0.8-1.1-1.2C7.2,12.2,7,11.7,6.9,11.2c-0.1-0.5-0.2-1-0.2-1.6c0-1,0.2-1.9,0.7-2.8c0.5-0.9,1.2-1.6,2-2.2 c0.8-0.6,1.8-0.9,2.8-0.9c0.7,0,1.4,0.1,2,0.4c0.4,0.2,0.8,0.4,1.1,0.7c0.1,0.1,0.2,0.2,0.3,0.4c0,0,0,0,0,0c0,0,0,0,0,0 c0.1,0.1,0.1,0.2,0.2,0.3c0,0,0,0,0,0c0.1,0.1,0.1,0.2,0.2,0.4C17.6,4,18.1,3.8,18.5,3.6c0.5-0.2,1-0.4,1.5-0.5 c0.5-0.1,1-0.2,1.5-0.2c1.3,0,2.6,0.4,3.6,1.1c1.1,0.7,1.8,1.8,2.1,3C27.5,7.8,27,8.8,26.1,9.3c-0.9,0.5-2,0.6-3.1,0.3 c-0.6-0.2-1.2-0.4-1.8-0.7c-0.5-0.3-1-0.6-1.4-1c-0.2-0.2-0.4-0.4-0.5-0.6c-0.1-0.2-0.2-0.5-0.2-0.7c0-0.2,0.1-0.4,0.2-0.5 c0.1-0.1,0.3-0.2,0.5-0.2c0.3,0,0.7,0.1,1,0.3C20.1,6.8,20.6,7,21,7.3c1,0.5,2,0.8,3.1,0.8c0.6,0,1.2-0.1,1.7-0.4 c0.5-0.3,1-0.7,1.3-1.2c0.3-0.5,0.5-1.1,0.5-1.8c0-1.2-0.6-2.2-1.5-3C25.2,1.1,24,0.6,22.8,0.6c-0.6,0-1.2,0.1-1.8,0.2 c-0.6,0.1-1.1,0.3-1.6,0.5c-0.5,0.2-1,0.5-1.4,0.8c-0.4,0.3-0.8,0.6-1.1,1c-0.1,0.2-0.2,0.3-0.3,0.5c-0.1,0.2-0.2,0.4-0.2,0.6 c-0.1,0.4-0.1,0.8-0.1,1.2c0,0.8,0.2,1.6,0.6,2.3c0.4,0.7,1,1.3,1.7,1.8c0.7,0.5,1.5,0.7,2.4,0.7c0.4,0,0.7-0.1,1.1-0.2 c0.6-0.2,1.2-0.5,1.8-0.9c1-0.7,1.7-1.8,2-3c0.1-0.4,0.1-0.8,0.1-1.2c0-0.3-0.1-0.5-0.2-0.8c-0.1-0.2-0.3-0.4-0.5-0.6 c-0.2-0.2-0.5-0.3-0.8-0.3c-0.6,0-1.1,0.2-1.5,0.6c-0.4,0.4-0.7,0.8-0.8,1.3c-0.1,0.5-0.2,1-0.2,1.5c0,0.9,0.2,1.8,0.7,2.6 c0.5,0.8,1.1,1.5,1.9,2c0.8,0.5,1.7,0.8,2.7,0.8c0.7,0,1.3-0.1,1.9-0.4c0.6-0.2,1.1-0.6,1.6-1c0.4-0.4,0.8-0.9,1.1-1.4 c0.3-0.5,0.4-1.1,0.4-1.7c0-0.9-0.3-1.7-0.8-2.5c-0.5-0.7-1.2-1.3-2-1.8c-0.8-0.5-1.7-0.7-2.7-0.7c-0.7,0-1.3,0.1-1.9,0.4 c-0.6,0.2-1.1,0.6-1.6,1c-0.2,0.2-0.4,0.4-0.5,0.6c-0.1,0.2-0.2,0.5-0.2,0.7c0,0.2,0,0.4,0.1,0.5C21,12.1,21.2,12.2,21.4,12.3z'/>%3C/svg%3E")
+        }
+        @keyframes fly-bird {
+            0% { transform: translateX(-15vw) translateY(var(--start-y)) scaleX(-1); opacity: 0.1; }
+            10% { opacity: 0.7; }
+            90% { opacity: 0.7; }
+            100% { transform: translateX(115vw) translateY(calc(var(--start-y) - 5vh)) scaleX(-1); opacity: 0; }
+        }
+
+        /* --- Balloon Animation --- */
+        .balloon {
+            position: absolute;
+            width: var(--size);
+            height: calc(var(--size) * 1.2);
+            background-color: var(--color);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            bottom: -20vh;
+            opacity: 0.8;
+            filter: drop-shadow(0 5px 8px rgba(0,0,0,0.2));
+            animation: floatUp var(--duration) linear infinite;
+            animation-delay: var(--delay);
+            transform: rotate(5deg);
+        }
+        .balloon::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 10px solid var(--color);
+            filter: brightness(0.8);
+        }
+
+        @keyframes floatUp {
+            to {
+                transform: translateY(-120vh) translateX(2vw) rotate(-10deg);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        /* --- UI Elements --- */
+        .content-wrapper {
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            border-radius: 1rem;
+            padding: 2rem 2.5rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), 0 0 25px rgba(212, 175, 55, 0.15);
+        }
+        .btn {
+            @apply px-8 py-3 text-lg font-semibold rounded-lg shadow-lg transition-all duration-300 ease-in-out transform;
+            background-color: transparent;
+            border: 2px solid var(--gold);
+            color: var(--gold);
+        }
+        .btn:hover {
+            background-color: var(--gold);
+            color: var(--bg-dark);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+            transform: translateY(-3px) scale(1.05);
+        }
+        .btn.back-btn {
+            @apply px-6 py-2 text-base;
+            border-color: rgba(212, 175, 55, 0.5);
+            color: rgba(212, 175, 55, 0.7);
+        }
+        .btn.back-btn:hover {
+            color: var(--bg-dark);
+            border-color: var(--gold);
+        }
+        
+        .input-field {
+            @apply w-full max-w-sm p-4 rounded-lg text-center text-lg transition-all duration-300;
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(212, 175, 55, 0.5);
+            color: var(--text-light);
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+        }
+        .input-field::placeholder {
+            color: rgba(240, 240, 240, 0.4);
+        }
+
+        /* --- New Photo Gallery Styling --- */
+        #gallery-container {
+            background-color: #000;
+        }
+        #gallery-image.fade {
+            opacity: 0;
+        }
+        
+        /* --- Confetti --- */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            opacity: 0.9;
+            animation: fall 5s linear infinite;
+        }
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="pattern-background"></div>
+    <div id="background-wrap"></div>
+
+    <!-- Page 1: The Mysterious Invitation -->
+    <div id="page1" class="page active flex-col justify-center items-center text-center relative overflow-hidden">
+        <div id="scene-container" class="absolute top-0 left-0 w-full h-full z-0"></div>
+        <div class="content-wrapper z-10">
+            <h1 class="text-5xl md:text-7xl font-bold mb-4">A story is waiting.</h1>
+            <p class="text-xl md:text-2xl mb-10">Written only for you.</p>
+            <button class="btn" onclick="showPage('page2')">Begin the Journey</button>
+        </div>
+    </div>
+
+    <!-- Page 2: The First Lock -->
+    <div id="page2" class="page flex-col justify-center items-center text-center">
+        <div class="content-wrapper max-w-2xl">
+            <h2 class="text-4xl md:text-5xl mb-6">Where It All Started</h2>
+            <p class="text-lg mb-8">
+                Which is the place where we got to know each other?
+            </p>
+            <div class="flex flex-col space-y-4 w-full max-w-xs mx-auto">
+                <button class="btn" onclick="showChoiceError('error1')">Polygon</button>
+                <button class="btn" onclick="showChoiceError('error1')">Home</button>
+                <button class="btn" onclick="showPage('page3')">Video Calling</button>
+            </div>
+            <p id="error1" class="text-red-400 h-6 mt-6 font-semibold"></p>
+        </div>
+    </div>
+
+    <!-- Page 3: The Photo Gallery -->
+    <div id="page3" class="page flex-col justify-center items-center">
+        <div class="text-center max-w-5xl mx-auto flex flex-col items-center">
+            <h1 class="text-5xl md:text-7xl mb-4">Chapter One: A Gallery for You</h1>
+            <p class="text-xl mb-8 text-gray-300">Click through some of my favorite photos of yours.</p>
+            
+            <div id="gallery-container" class="relative w-full max-w-3xl aspect-[4/3] rounded-lg overflow-hidden shadow-2xl border-2 border-[var(--gold)]">
+                <img id="gallery-image" src="" alt="Memory Photo" class="w-full h-full object-cover transition-opacity duration-500">
+                <div class="absolute bottom-0 left-0 w-full p-6 bg-gradient-to-t from-black/80 to-transparent">
+                    <p id="gallery-caption" class="text-lg italic text-white text-center"></p>
+                </div>
+            </div>
+
+            <div class="flex justify-between w-full max-w-3xl mt-6">
+                <button class="btn" onclick="prevPhoto()">&larr; Previous</button>
+                <button class="btn" onclick="nextPhoto()">Next &rarr;</button>
+            </div>
+
+            <div class="flex justify-center items-center space-x-6 mt-12">
+                <button class="btn back-btn" onclick="showPage('page2')">← Go Back</button>
+                <button class="btn" onclick="showPage('page4')">Ready for the next chapter?</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 4: The Second Lock -->
+    <div id="page4" class="page flex-col justify-center items-center text-center">
+        <div class="content-wrapper max-w-2xl">
+            <h2 class="text-4xl md:text-5xl mb-6">A Name Given With Love</h2>
+            <p class="text-lg mb-8">
+                What is the nickname your family and closer ones call you?
+            </p>
+            <div class="flex flex-col space-y-4 w-full max-w-xs mx-auto">
+                <button class="btn" onclick="showChoiceError('error2')">Jigyashee</button>
+                <button class="btn" onclick="showPage('page5')">Aimoni</button>
+            </div>
+            <p id="error2" class="text-red-400 h-6 mt-6 font-semibold"></p>
+            <button class="btn back-btn mt-8" onclick="showPage('page3')">← Go Back</button>
+        </div>
+    </div>
+
+    <!-- Page 5: A Chorus of Love -->
+    <div id="page5" class="page flex-col justify-center items-center">
+         <div class="text-center max-w-3xl mx-auto">
+            <h1 class="text-5xl md:text-7xl mb-4">Chapter Two: For You</h1>
+            <p class="text-xl mb-12 text-gray-300">Some words that felt like they were written just for you...</p>
+            <div class="space-y-6 text-center">
+                <!-- Poem from the image -->
+                <div class="content-wrapper transform hover:scale-105 transition-transform duration-300">
+                    <p class="text-2xl italic leading-relaxed">
+                        "Kar Sake Jo Muqabla Teri Saadgi Ka,<br>
+                        Chand Mein Woh Husn O Jamal Kahan."
+                    </p>
+                    <p class="text-2xl italic leading-relaxed mt-6">
+                        "Har Fool Ki Qismat Itni Achi Nahi,<br>
+                        Har Fool Ki Qismat Mein Tere Baal Kahan. 🌻"
+                    </p>
+                </div>
+            </div>
+            <div class="flex justify-center items-center space-x-6 mt-16">
+                 <button class="btn back-btn" onclick="showPage('page4')">← Go Back</button>
+                 <button class="btn" onclick="showPage('page6')">The Final Chapter</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Page 6: The Final Lock -->
+    <div id="page6" class="page flex-col justify-center items-center text-center">
+        <div class="content-wrapper max-w-2xl">
+            <h2 class="text-4xl md:text-5xl mb-6">One Last Question...</h2>
+            <p class="text-lg mb-8">
+                <!-- EDIT THIS: Change the question to something heartfelt. -->
+                What's the one thing that best defines our friendship?
+            </p>
+            <div class="flex flex-col space-y-4 w-full max-w-xs mx-auto">
+                <!-- EDIT THIS: Change the options. The one with showPage('page7') is the correct one. -->
+                <button class="btn" onclick="showChoiceError('error3')">Endless Laughter</button>
+                <button class="btn" onclick="showPage('page7')">An Unbreakable Bond</button>
+                <button class="btn" onclick="showChoiceError('error3')">Constant Support</button>
+            </div>
+            <p id="error3" class="text-red-400 h-6 mt-6 font-semibold"></p>
+            <button class="btn back-btn mt-8" onclick="showPage('page5')">← Go Back</button>
+        </div>
+    </div>
+
+    <!-- Page 7: The Grand Reveal -->
+    <div id="page7" class="page flex-col justify-center items-center text-center relative overflow-hidden">
+        <div id="confetti-container"></div>
+        <div class="content-wrapper z-10">
+            <!-- EDIT THIS: Put your friend's name here. -->
+            <h1 class="text-6xl md:text-8xl font-bold text-[var(--gold)]">Happy Birthday, JIGYASHEE DUTTA!</h1>
+            <div class="text-lg my-8 max-w-2xl text-left space-y-4">
+                <!-- A more beautiful, heartfelt message -->
+                <p>On this special day, I find that words feel inadequate. No combination of letters seems enough to express the birthday wishes you truly deserve.</p>
+                <p>May you always move forward like a flowing river. You will surely face obstacles, but like the river, you will overcome them and continue on your journey. Even if it takes time, you will find your ocean.</p>
+                <p>I consider myself incredibly lucky to have you in my life. Whether as a good friend or something more, please know this: to me, you are, and always will be, truly special.</p>
+            </div>
+            <div class="bg-black/20 border-2 border-dashed border-[var(--gold)] p-6 rounded-lg">
+                <h3 class="text-3xl font-bold mb-4">Your Final Gifts Are Here!</h3>
+                <p class="text-lg mb-6">Click below to reveal your surprises...</p>
+                <div class="flex flex-col sm:flex-row justify-center items-center gap-4">
+                    <button class="btn" onclick="showPage('page8')">Reveal Surprise #1</button>
+                    <button class="btn" onclick="showPage('page9')">Reveal Surprise #2</button>
+                </div>
+            </div>
+            <button class="btn back-btn mt-8" onclick="showPage('page6')">← Go Back</button>
+        </div>
+    </div>
+
+    <!-- Page 8: Surprise Photo 1 -->
+    <div id="page8" class="page flex-col justify-center items-center text-center">
+        <div class="content-wrapper p-4 md:p-6">
+            <img src="https://i.postimg.cc/yNmydDMd/final-ss.jpg" alt="Surprise Photo 1" class="rounded-lg shadow-2xl max-h-[75vh] max-w-full">
+        </div>
+        <button class="btn mt-8" onclick="showPage('page7')">← Back to Your Message</button>
+    </div>
+
+    <!-- Page 9: Surprise Photo 2 -->
+    <div id="page9" class="page flex-col justify-center items-center text-center">
+        <div class="content-wrapper p-4 md:p-6">
+            <img src="https://i.postimg.cc/Kv3LjKL2/passpt.jpg" alt="Surprise Photo 2" class="rounded-lg shadow-2xl max-h-[75vh] max-w-full">
+        </div>
+        <button class="btn mt-8" onclick="showPage('page7')">← Back to Your Message</button>
+    </div>
+
+    <script>
+        // --- Navigation and Puzzle Logic ---
+        let currentPage = 'page1';
+
+        function showPage(pageId) {
+            const current = document.getElementById(currentPage);
+            const next = document.getElementById(pageId);
+            const patternBg = document.getElementById('pattern-background');
+            
+            if(current && next) {
+                current.classList.remove('active');
+                next.classList.add('active');
+                currentPage = pageId;
+            }
+
+            // Show pattern background on all pages except the first
+            if (pageId === 'page1') {
+                patternBg.style.display = 'none';
+            } else {
+                patternBg.style.display = 'block';
+            }
+
+            if (pageId === 'page7') {
+                startConfetti();
+            }
+        }
+
+        function checkAnswer(inputId, correctAnswer, nextPageId, errorId) {
+            const answer = document.getElementById(inputId).value.toLowerCase().trim();
+            const errorElement = document.getElementById(errorId);
+
+            if (answer === correctAnswer) {
+                showPage(nextPageId);
+            } else {
+                 if(errorElement) {
+                    errorElement.textContent = "That's not quite right, try again... ✨";
+                    setTimeout(() => {
+                       errorElement.textContent = "";
+                    }, 3000);
+                }
+            }
+        }
+        
+        function showChoiceError(errorId) {
+            const errorElement = document.getElementById(errorId);
+            if(errorElement) {
+                errorElement.textContent = "That's not quite right, try again... ✨";
+                setTimeout(() => {
+                   errorElement.textContent = "";
+                }, 3000);
+            }
+        }
+
+        // =================================================================
+        // --- PHOTO GALLERY LOGIC ---
+        // =================================================================
+
+        // EDIT THIS: YOUR PHOTOS GO HERE
+        // I have added all your photos below. Feel free to change the captions!
+        const photos = [
+            {
+                image: "https://i.postimg.cc/3Jpf2qhd/red-one.jpg",
+                caption: "Absolutely radiant. A truly captivating look."
+            },
+            {
+                image: "https://i.postimg.cc/Ss63ktKX/another-red.jpg",
+                caption: "This happy smile can light up the entire world."
+            },
+            {
+                image: "https://i.postimg.cc/KjQWgkBx/black.jpg",
+                caption: "Effortlessly elegant and so stunning."
+            },
+            {
+                image: "https://i.postimg.cc/FR5wtQh5/freasher.jpg",
+                caption: "That fresh, natural beauty is simply timeless."
+            },
+            {
+                image: "https://i.postimg.cc/4yXMdbKW/pink.jpg",
+                caption: "The definition of pretty in pink. A perfect picture."
+            },
+            {
+                image: "https://i.postimg.cc/mZSJnqqJ/sports.jpg",
+                caption: "Sporty, strong, and beautiful all at once."
+            },
+            {
+                image: "https://i.postimg.cc/022F1n1Q/Whats-App-Image-2025-09-22-at-12-34-23-567fb448.jpg",
+                caption: "The grace of traditional wear is unmatched. So gorgeous."
+            },
+            {
+                image: "https://i.postimg.cc/gkS5zhGK/Whats-App-Image-2025-09-22-at-12-34-23-acf49c26.jpg",
+                caption: "A moment of pure, effortless beauty captured."
+            },
+            {
+                image: "https://i.postimg.cc/sgMLv2XC/Whats-App-Image-2025-09-22-at-12-34-24-cde72df3.jpg",
+                caption: "This picture just radiates charm and happiness."
+            },
+            {
+                image: "https://i.postimg.cc/y82b9zgg/white.jpg",
+                caption: "Classic beauty. So chic and full of grace."
+            }
+        ];
+
+        let currentPhotoIndex = 0;
+        const galleryImage = document.getElementById('gallery-image');
+        const galleryCaption = document.getElementById('gallery-caption');
+
+        function showPhoto(index) {
+            if (!galleryImage || !galleryCaption) return;
+
+            // Fade out
+            galleryImage.classList.add('fade');
+
+            setTimeout(() => {
+                // Change content
+                galleryImage.src = photos[index].image;
+                galleryCaption.textContent = photos[index].caption;
+                
+                // Fade in
+                galleryImage.onload = () => {
+                    galleryImage.classList.remove('fade');
+                };
+            }, 500); // Match this timeout with CSS transition duration
+        }
+
+        function nextPhoto() {
+            currentPhotoIndex++;
+            if (currentPhotoIndex >= photos.length) {
+                currentPhotoIndex = 0; // Loop back to the start
+            }
+            showPhoto(currentPhotoIndex);
+        }
+
+        function prevPhoto() {
+            currentPhotoIndex--;
+            if (currentPhotoIndex < 0) {
+                currentPhotoIndex = photos.length - 1; // Loop to the end
+            }
+            showPhoto(currentPhotoIndex);
+        }
+
+
+        // --- Animated Background & Confetti ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Activate first page
+            document.getElementById('page1').classList.add('active');
+            
+            // Initialize the first photo in the gallery
+            showPhoto(currentPhotoIndex);
+
+            const sceneContainer = document.getElementById('scene-container');
+
+            // --- Create Birds ---
+            if (sceneContainer) {
+                const birdCount = 10;
+                for (let i = 0; i < birdCount; i++) {
+                    const bird = document.createElement('div');
+                    bird.classList.add('bird');
+                    
+                    const size = Math.random() * 20 + 15;
+                    const startY = Math.random() * 40;
+                    const animationDuration = Math.random() * 10 + 15;
+
+                    bird.style.width = `${size}px`;
+                    bird.style.height = `${size}px`;
+                    bird.style.setProperty('--start-y', `${startY}vh`);
+                    bird.style.animation = `fly-bird ${animationDuration}s linear infinite`;
+                    bird.style.animationDelay = `${Math.random() * 15}s`;
+                    
+                    sceneContainer.appendChild(bird);
+                }
+            
+                // --- Create Butterflies ---
+                const butterflyCount = 30; 
+                const butterflySVGs = [
+                    `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f97316'%3E%3Cpath d='M12 6.69c.58-1.07 1.23-2.22 1.95-3.14.73-.92 1.5-1.74 2.22-2.29.35-.27.7-.42 1.01-.45.31-.03.58.04.75.22.17.18.25.43.23.72-.02.29-.12.6-.29.93-.17.33-.42.69-.73 1.07-.63.77-1.4 1.74-2.25 2.83-1.68 2.16-2.67 4.14-2.67 5.61 0 1.47 1 3.45 2.67 5.61 1.73 2.22 2.89 4.3 2.89 5.89 0 .28-.08.53-.23.72-.17.18-.44.25-.75.22-.31-.03-.66-.18-1.01-.45-.72-.55-1.49-1.37-2.22-2.29-.72-.92-1.37-2.07-1.95-3.14-.58-1.07-1.04-2.02-1.34-2.82h-.01c-.3.8-1.76 3.03-1.76 3.03-.58 1.07-1.23 2.22-1.95 3.14-.73.92-1.5 1.74-2.22 2.29-.35.27-.7.42-1.01-.45-.31-.03-.58-.04-.75-.22-.17.18-.25-.43-.23-.72.02-.29.12.6.29.93.17.33.42.69-.73 1.07.63-.77 1.4-1.74 2.25-2.83 1.68-2.16 2.67-4.14 2.67-5.61 0-1.47-1-3.45-2.67-5.61C4.69 7.6 3.53 5.53 3.53 3.94c0-.28.08-.53.23-.72.17.18.44-.25.75-.22.31.03.66.18 1.01.45.72.55 1.49 1.37 2.22 2.29.72.92 1.37 2.07 1.95 3.14.58 1.07 1.04 2.02 1.34 2.82h.01c.3-.8 1.76-3.03 1.76-3.03z'/%3E%3C/svg%3E")`,
+                    `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23facc15'%3E%3Cpath d='M12 6.69c.58-1.07 1.23-2.22 1.95-3.14.73-.92 1.5-1.74 2.22-2.29.35-.27.7-.42 1.01-.45.31-.03.58.04.75.22.17.18.25.43.23.72-.02.29-.12.6-.29.93-.17.33-.42.69-.73 1.07-.63.77-1.4 1.74-2.25 2.83-1.68 2.16-2.67 4.14-2.67 5.61 0 1.47 1 3.45 2.67 5.61 1.73 2.22 2.89 4.3 2.89 5.89 0 .28-.08.53-.23.72-.17.18-.44.25-.75.22-.31-.03-.66-.18-1.01-.45-.72-.55-1.49-1.37-2.22-2.29-.72-.92-1.37-2.07-1.95-3.14-.58-1.07-1.04-2.02-1.34-2.82h-.01c-.3.8-1.76 3.03-1.76 3.03-.58 1.07-1.23 2.22-1.95 3.14-.73.92-1.5 1.74-2.22 2.29-.35.27-.7.42-1.01-.45-.31-.03-.58-.04-.75-.22-.17.18-.25-.43-.23-.72.02-.29.12.6.29.93.17.33.42.69-.73 1.07.63-.77 1.4-1.74 2.25-2.83 1.68-2.16 2.67-4.14 2.67-5.61 0-1.47-1-3.45-2.67-5.61C4.69 7.6 3.53 5.53 3.53 3.94c0-.28.08-.53.23-.72.17.18.44-.25.75-.22.31.03.66.18 1.01.45.72.55 1.49 1.37 2.22 2.29.72.92 1.37 2.07 1.95 3.14.58 1.07 1.04 2.02 1.34 2.82h.01c.3-.8 1.76-3.03 1.76-3.03z'/%3E%3C/svg%3E")`,
+                    `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ec4899'%3E%3Cpath d='M12 6.69c.58-1.07 1.23-2.22 1.95-3.14.73-.92 1.5-1.74 2.22-2.29.35-.27.7-.42 1.01-.45.31-.03.58.04.75.22.17.18.25.43.23.72-.02.29-.12.6-.29.93-.17.33-.42.69-.73 1.07-.63.77-1.4 1.74-2.25 2.83-1.68 2.16-2.67 4.14-2.67 5.61 0 1.47 1 3.45 2.67 5.61 1.73 2.22 2.89 4.3 2.89 5.89 0 .28-.08.53-.23.72-.17.18-.44.25-.75.22-.31-.03-.66-.18-1.01-.45-.72-.55-1.49-1.37-2.22-2.29-.72-.92-1.37-2.07-1.95-3.14-.58-1.07-1.04-2.02-1.34-2.82h-.01c-.3.8-1.76 3.03-1.76 3.03-.58 1.07-1.23 2.22-1.95 3.14-.73.92-1.5 1.74-2.22 2.29-.35.27-.7.42-1.01-.45-.31-.03-.58-.04-.75-.22-.17.18-.25-.43-.23-.72.02-.29.12.6.29.93.17.33.42.69-.73 1.07.63-.77 1.4-1.74 2.25-2.83 1.68-2.16 2.67-4.14 2.67-5.61 0-1.47-1-3.45-2.67-5.61C4.69 7.6 3.53 5.53 3.53 3.94c0-.28.08-.53.23-.72.17.18.44-.25.75-.22.31.03.66.18 1.01.45.72.55 1.49 1.37 2.22 2.29.72.92 1.37 2.07 1.95 3.14.58 1.07 1.04 2.02 1.34 2.82h.01c.3-.8 1.76-3.03 1.76-3.03z'/%3E%3C/svg%3E")`
+                ];
+                for (let i = 0; i < butterflyCount; i++) {
+                    const butterfly = document.createElement('div');
+                    butterfly.classList.add('butterfly');
+                    
+                    const size = Math.random() * 50 + 25;
+                    const startY = Math.random() * 80 + 10;
+                    const animationName = Math.random() > 0.5 ? 'fly-right' : 'fly-left';
+                    const animationDuration = Math.random() * 10 + 10;
+
+                    butterfly.style.width = `${size}px`;
+                    butterfly.style.height = `${size}px`;
+                    butterfly.style.setProperty('--start-y', `${startY}vh`);
+                    butterfly.style.animation = `${animationName} ${animationDuration}s cubic-bezier(0.25, 0.1, 0.75, 0.9) infinite`;
+                    butterfly.style.animationDelay = `${Math.random() * 10}s`;
+                    butterfly.style.backgroundImage = butterflySVGs[i % butterflySVGs.length];
+
+                    sceneContainer.appendChild(butterfly);
+                }
+                
+                // --- Create Balloons ---
+                const balloonCount = 20;
+                const balloonColors = ['#ffadad', '#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#a0c4ff', '#bdb2ff', '#ffc6ff'];
+                for (let i = 0; i < balloonCount; i++) {
+                    const balloon = document.createElement('div');
+                    balloon.classList.add('balloon');
+                    
+                    const size = Math.random() * 50 + 40; // size between 40px and 90px
+                    const startX = Math.random() * 100;
+                    const duration = Math.random() * 10 + 10; // duration between 10s and 20s
+                    const delay = Math.random() * 10;
+                    const color = balloonColors[i % balloonColors.length];
+
+                    balloon.style.setProperty('--size', `${size}px`);
+                    balloon.style.setProperty('--color', color);
+                    balloon.style.left = `${startX}vw`;
+                    balloon.style.setProperty('--duration', `${duration}s`);
+                    balloon.style.setProperty('--delay', `${delay}s`);
+                    
+                    sceneContainer.appendChild(balloon);
+                }
+            }
+
+            // Create background particles for other pages
+            const background = document.getElementById('background-wrap');
+            if(background) {
+                const particleCount = 70; // Increased particle count
+                for (let i = 0; i < particleCount; i++) {
+                    const particle = document.createElement('div');
+                    particle.classList.add('particle');
+                    const size = Math.random() * 5 + 1;
+                    particle.style.width = `${size}px`;
+                    particle.style.height = `${size}px`;
+                    particle.style.left = `${Math.random() * 100}%`;
+                    particle.style.animationDuration = `${Math.random() * 5 + 5}s`;
+                    particle.style.animationDelay = `${Math.random() * 5}s`;
+                    background.appendChild(particle);
+                }
+            }
+        });
+
+        function startConfetti() {
+            const container = document.getElementById('confetti-container');
+            if (!container) return;
+            container.innerHTML = '';
+            const colors = ['#D4AF37', '#f0f0f0', '#8c7a4b'];
+            for (let i = 0; i < 150; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.animationDelay = Math.random() * 3 + 's';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                const size = Math.floor(Math.random() * 10) + 5;
+                confetti.style.width = `${size}px`;
+                confetti.style.height = `${size}px`;
+                container.appendChild(confetti);
+            }
+        }
+    </script>
+</body>
+</html>
+
+
